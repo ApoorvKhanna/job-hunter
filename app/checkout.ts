@@ -48,8 +48,26 @@ function loadScript(): Promise<boolean> {
 }
 
 /** 'left': we are on our way to another page, keep the spinner. 'cancelled':
- *  the buyer closed the modal. 'failed': show the message. */
-export type CheckoutResult = { status: 'left' } | { status: 'cancelled' } | { status: 'failed'; message: string }
+ *  the buyer closed the modal (with a line to show when it may matter).
+ *  'failed': show the message. */
+export type CheckoutResult = { status: 'left' } | { status: 'cancelled'; message?: string } | { status: 'failed'; message: string }
+
+/** A UPI QR payment that reaches Razorpay after its window was closed is
+ *  refunded by Razorpay ("the checkout order associated to the QR is
+ *  closed"), and UPI apps often say "paid" seconds before Razorpay hears it. */
+const CLOSED_EARLY =
+  'Payment window closed. If your UPI app already shows this as paid, Razorpay returns that money on its own within 5-7 days. Try again and keep the window open until it says paid.'
+
+/** Ask our server whether a closed modal's order got paid after all. */
+async function checkOrder(orderId: string): Promise<'paid' | 'processing' | 'unpaid'> {
+  try {
+    const res = await fetch('/api/razorpay/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ order_id: orderId }) })
+    const j = (await res.json()) as { ok: boolean; data?: { status: 'paid' | 'processing' | 'unpaid' } }
+    return j.ok && j.data ? j.data.status : 'unpaid'
+  } catch {
+    return 'unpaid'
+  }
+}
 
 const FAILED = 'Could not open the payment page. Try again.'
 
@@ -82,10 +100,17 @@ export async function startCheckout(body: { pack: string; return: string } | { r
     // try another way; only closing it ends the attempt.
     let lastError: string | null = null
     let done = false
+    const openedAt = Date.now()
     const finish = (r: CheckoutResult) => {
       if (done) return
       done = true
       resolve(r)
+    }
+    // Back to our page with the order: the page credits it and says so.
+    const back = (orderId: string) => {
+      const join = o.return.includes('?') ? '&' : '?'
+      window.location.href = `${o.return}${join}topup=${encodeURIComponent(orderId)}`
+      finish({ status: 'left' })
     }
     const rzp = new Razorpay({
       key: o.key,
@@ -96,13 +121,21 @@ export async function startCheckout(body: { pack: string; return: string } | { r
       description: o.description,
       prefill: o.prefill,
       theme: { color: '#1e2f96' },
-      handler: (r: RazorpayResponse) => {
-        const join = o.return.includes('?') ? '&' : '?'
-        window.location.href = `${o.return}${join}topup=${encodeURIComponent(r.razorpay_order_id || o.order_id)}`
-        finish({ status: 'left' })
-      },
+      handler: (r: RazorpayResponse) => back(r.razorpay_order_id || o.order_id),
       modal: {
-        ondismiss: () => finish(lastError ? { status: 'failed', message: lastError } : { status: 'cancelled' }),
+        // Only the X (with Razorpay's own "exit?" check) closes it: a stray
+        // Esc while the bank is still confirming would cost the payment.
+        escape: false,
+        backdropclose: false,
+        confirm_close: true,
+        ondismiss: async () => {
+          // A payment may have landed on the order as the window closed.
+          const status = await checkOrder(o.order_id)
+          if (status !== 'unpaid') return back(o.order_id)
+          if (lastError) return finish({ status: 'failed', message: lastError })
+          // Long enough to have scanned and paid: say what happens to it.
+          finish({ status: 'cancelled', message: Date.now() - openedAt > 20000 ? CLOSED_EARLY : undefined })
+        },
       },
     })
     rzp.on('payment.failed', (r) => {

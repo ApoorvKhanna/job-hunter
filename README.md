@@ -43,6 +43,10 @@ Live: https://thejobhunter.in (the old job-hunter-in.vercel.app address redirect
   plain REST (no SDKs). Rupee accounts: a Razorpay Order, paid in Razorpay's
   modal on our page (`app/checkout.ts` loads checkout.js on first use); the
   modal sends the buyer back to the same page with `?topup=<order_id>`.
+  A UPI QR payment that reaches Razorpay after its window was closed is
+  refunded by Razorpay on its own ("the checkout order associated to the QR
+  is closed"), so the modal ignores Esc and outside clicks, the sheet asks
+  UPI payers to keep it open, and closing it checks the order before giving up.
   Dollar accounts (and rupee ones while Razorpay is off): Stripe Checkout,
   back with `?topup=<session_id>`. Payment methods are not listed in code;
   each Dashboard decides them. The return page and each provider's webhook
@@ -183,6 +187,7 @@ app/api/{parse,jobs,contact,email,draft}   one paid step each
 app/api/review/*           start (draft), preview (free scan), run (charge + run), status, page image
 app/api/checkout           a Razorpay order (rupees) or Stripe Checkout (dollars), for a pack or a review
 app/api/razorpay/webhook   credits a captured Razorpay payment
+app/api/razorpay/check     after the Razorpay window closes: did the order get paid anyway?
 app/api/stripe/webhook     credits a completed Stripe payment
 app/api/recharge           manual UPI: user reports a payment
 app/api/admin/recharges    operator lists / approves

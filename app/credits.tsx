@@ -94,7 +94,7 @@ export default function Credits({
     track('checkout_opened', { pack: chosen.id, amount: chosen.price[currency], currency, reason: reason ?? 'header' })
     const r = await startCheckout({ pack: chosen.id, return: returnTo })
     if (r.status === 'left') return
-    if (r.status === 'failed') setMsg(r.message)
+    if (r.message) setMsg(r.message)
     setBusy(false)
   }
 
@@ -125,6 +125,7 @@ export default function Credits({
           </button>
           <p className="small muted" style={{ margin: '10px 0 0' }}>
             {packLabel(chosen)}. Never expire. Secure checkout by {payName(by)}; you come straight back here.
+            {by === 'razorpay' ? ' Paying by UPI: after you approve it in your app, keep the payment window open until it says paid.' : ''}
             {wallet.balance >= LEGACY_EMAIL_PRICE[currency] ? ` Your ${money(wallet.balance, currency)} from before still buys emails at ${money(LEGACY_EMAIL_PRICE[currency], currency)} each.` : ''}
           </p>
           {msg ? <div className="notice err">{msg}</div> : null}

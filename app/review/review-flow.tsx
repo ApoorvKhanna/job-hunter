@@ -271,7 +271,7 @@ export default function ReviewFlow({
     const co = await startCheckout({ review_id: id, return: 'review' })
     if (co.status === 'left') return
     setBusy(null)
-    if (co.status === 'failed') setError(co.message)
+    if (co.message) setError(co.message)
   }
 
   const clean = normalizeLinks(links)

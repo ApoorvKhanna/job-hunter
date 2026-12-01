@@ -81,7 +81,7 @@ export default function Preview({ email, wallet: startWallet, currency, price, p
     track('checkout_opened', { pack: 'review', amount: Math.max(short, MIN_CHECKOUT[currency]), currency, reason: 'review' })
     const co = await startCheckout({ review_id: review.id, return: 'review' })
     if (co.status === 'left') return
-    if (co.status === 'failed') setError(co.message)
+    if (co.message) setError(co.message)
     setBusy(false)
   }
 
