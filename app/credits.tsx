@@ -1,11 +1,13 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { startCheckout } from './checkout'
 import Recharge from './recharge'
+import { type PayConfig, payBy, payName, payWays } from '@/lib/pay'
 import { type Currency, LEGACY_EMAIL_PRICE, PACKS, type PackId, type Wallet, money, packLabel } from '@/lib/prices'
 import { track } from '@/lib/track'
 
-export interface PayConfig { stripe: boolean; upi: { id: string; name: string } }
+export type { PayConfig }
 
 /** Why the sheet opened: out of emails, asked for a deep search, hit today's
  *  free limit, or (null) the header's Get emails. */
@@ -18,9 +20,10 @@ const HEAD: Record<'email' | 'deep' | 'limit' | 'none', { title: string; line: s
   none: { title: 'Get emails', line: 'Searching and finding the people hiring stay free. You pay only for the emails you reveal.' },
 }
 
-// The packs sheet. With Stripe set up: pick a pack, pay on Stripe's page (UPI
-// or card for rupee accounts, card for dollar accounts), come back with it
-// added. Without it, rupee accounts get the manual UPI QR, which adds money.
+// The packs sheet. Pick a pack and pay: rupee accounts by UPI or card in
+// Razorpay's modal on this page, dollar accounts by card on Stripe's page;
+// either way the page reloads with it added. With neither set up, rupee
+// accounts get the manual UPI QR, which adds money.
 export default function Credits({
   currency,
   wallet,
@@ -43,7 +46,8 @@ export default function Credits({
   const [msg, setMsg] = useState<string | null>(null)
   const sheet = useRef<HTMLDivElement>(null)
   const head = HEAD[reason ?? 'none']
-  const manual = !pay.stripe && currency === 'inr' && !!pay.upi.id
+  const by = payBy(pay, currency)
+  const manual = !by && currency === 'inr' && !!pay.upi.id
 
   // Staging: bring the sheet to the eye and put focus on the choice. Esc
   // closes it, like every other sheet people use.
@@ -67,7 +71,7 @@ export default function Credits({
   }, [])
 
   if (manual) {
-    // Without Stripe there are no packs: a UPI top-up adds money, which buys
+    // Without online payments there are no packs: a UPI top-up adds money, which buys
     // emails at the legacy price but never deep searches or a higher limit.
     return (
       <>
@@ -88,17 +92,9 @@ export default function Credits({
     setBusy(true)
     setMsg(null)
     track('checkout_opened', { pack: chosen.id, amount: chosen.price[currency], currency, reason: reason ?? 'header' })
-    try {
-      const res = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pack: chosen.id, return: returnTo }) })
-      const j = (await res.json()) as { ok: boolean; message?: string; data?: { url: string } }
-      if (j.ok && j.data?.url) {
-        window.location.href = j.data.url
-        return
-      }
-      setMsg(j.message ?? 'Could not open the payment page. Try again.')
-    } catch {
-      setMsg('Could not open the payment page. Try again.')
-    }
+    const r = await startCheckout({ pack: chosen.id, return: returnTo })
+    if (r.status === 'left') return
+    if (r.status === 'failed') setMsg(r.message)
     setBusy(false)
   }
 
@@ -109,7 +105,7 @@ export default function Credits({
         <button className="btn ghost sm" onClick={onClose}>Close</button>
       </div>
       <p className="small muted">{head.line}</p>
-      {!pay.stripe ? (
+      {!by ? (
         <div className="notice">Payments are not switched on yet. Try again later.</div>
       ) : (
         <>
@@ -125,10 +121,10 @@ export default function Credits({
             ))}
           </div>
           <button className="btn" onClick={checkout} disabled={busy}>
-            {busy ? <span className="spin" /> : null} Pay {money(chosen.price[currency], currency)} {currency === 'inr' ? 'by UPI or card' : 'by card'}
+            {busy ? <span className="spin" /> : null} Pay {money(chosen.price[currency], currency)} {payWays(currency)}
           </button>
           <p className="small muted" style={{ margin: '10px 0 0' }}>
-            {packLabel(chosen)}. Never expire. Secure checkout by Stripe; you come straight back here.
+            {packLabel(chosen)}. Never expire. Secure checkout by {payName(by)}; you come straight back here.
             {wallet.balance >= LEGACY_EMAIL_PRICE[currency] ? ` Your ${money(wallet.balance, currency)} from before still buys emails at ${money(LEGACY_EMAIL_PRICE[currency], currency)} each.` : ''}
           </p>
           {msg ? <div className="notice err">{msg}</div> : null}

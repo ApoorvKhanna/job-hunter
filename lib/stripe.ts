@@ -1,7 +1,7 @@
-// Top-ups through the operator's Stripe account, over plain REST so the app
-// carries no Stripe SDK. One Checkout Session per top-up, in the account's
-// currency: rupee accounts see UPI and cards, dollar accounts see cards (and
-// whatever else the Stripe Dashboard turns on). Payment methods are NOT
+// Dollar payments (and rupee ones while Razorpay is off, lib/razorpay.ts)
+// through the operator's Stripe account, over plain REST so the app carries
+// no Stripe SDK. One Checkout Session per payment, in the account's currency:
+// dollar accounts see cards (and whatever else the Stripe Dashboard turns on). Payment methods are NOT
 // listed here on purpose: Checkout shows what the Dashboard enables, so
 // switching UPI on is a Dashboard toggle, not a deploy.
 //
@@ -11,8 +11,10 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { APP_NAME, APP_URL, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, UPI_ID, UPI_NAME } from './env'
 import { creditPack, creditTopUp, getAccount } from './ledger'
+import type { PayConfig } from './pay'
 import { captureServer } from './posthog-server'
 import { type Currency, money, packById, packLabel } from './prices'
+import { razorpayEnabled, settleOrder } from './razorpay'
 
 const API = 'https://api.stripe.com/v1'
 
@@ -21,8 +23,8 @@ const API = 'https://api.stripe.com/v1'
 export const stripeEnabled = () => !!STRIPE_SECRET_KEY && !!STRIPE_WEBHOOK_SECRET
 
 /** What the add-credits sheet can offer, for the client. */
-export function payConfig(): { stripe: boolean; upi: { id: string; name: string } } {
-  return { stripe: stripeEnabled(), upi: { id: UPI_ID, name: UPI_NAME } }
+export function payConfig(): PayConfig {
+  return { stripe: stripeEnabled(), razorpay: razorpayEnabled(), upi: { id: UPI_ID, name: UPI_NAME } }
 }
 
 /** Tags this app's sessions, so other payments on the same Stripe account are
@@ -152,10 +154,20 @@ export async function settleCheckout(session: CheckoutSession): Promise<{ sub: s
   return { sub, amount: session.amount_total, currency: account.currency, credited, what: money(session.amount_total, account.currency) }
 }
 
-/** Back from Stripe on one of our pages: credit now rather than wait for the
- *  webhook. Only the account that started the checkout can settle it.
- *  Returns the line to show, or null when there is nothing to say. */
+/** Back from Stripe's page or Razorpay's modal on one of our pages: credit
+ *  now rather than wait for the webhook. Only the account that started the
+ *  payment can settle it. Returns the line to show, or null when there is
+ *  nothing to say. */
 export async function settleReturn(sub: string, topup: string | undefined): Promise<string | null> {
+  if (topup?.startsWith('order_') && razorpayEnabled()) {
+    const settled = await settleOrder(topup, { sub }).catch((err) => {
+      console.error('[topup] razorpay return credit failed', err)
+      return { status: 'processing' } as const
+    })
+    if (settled.status === 'credited' || settled.status === 'already') return `${settled.what} added to your account.`
+    if (settled.status === 'processing') return 'Your payment is still processing. Your account updates when it clears.'
+    return null
+  }
   if (!topup || !stripeEnabled()) return null
   const checkout = await getCheckout(topup)
   if (!checkout || topUpOwner(checkout) !== sub) return null

@@ -40,12 +40,19 @@ export const CUSTOMER_WELCOME_CENTS = Math.round(Number(process.env.CUSTOMER_WEL
 // Where we cannot tell the visitor's country (local dev), new accounts use this.
 export const DEFAULT_CURRENCY: 'inr' | 'usd' = process.env.DEFAULT_CURRENCY === 'usd' ? 'usd' : 'inr'
 
-// Stripe: card and UPI top-ups for every account. Both keys, or Stripe stays
-// off and India falls back to the manual UPI QR below.
+// Razorpay: UPI and card payments for rupee accounts. Key id + secret turn it
+// on; the webhook secret lets Razorpay credit people who close the tab before
+// they are back on our page.
+export const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID ?? ''
+export const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET ?? ''
+export const RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET ?? ''
+
+// Stripe: card payments for dollar accounts (and rupee accounts while Razorpay
+// is off). Both keys, or Stripe stays off.
 export const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY ?? ''
 export const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET ?? ''
 
-// Manual UPI (pay the QR, type the UTR). Only offered while Stripe is off.
+// Manual UPI (pay the QR, type the UTR). Only offered while online payments are off.
 export const UPI_ID = process.env.UPI_ID ?? ''
 // Recharges up to this much per account per day are credited the moment the
 // UTR is entered (and reviewed later on /admin); larger ones wait for approval.

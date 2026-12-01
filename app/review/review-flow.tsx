@@ -1,10 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { startCheckout } from '../checkout'
 import Credits, { type PayConfig } from '../credits'
 import Header from '../header'
 import Icon from '../icons'
 import { type Links, linksFromResume, normalizeLinks } from '@/lib/links'
+import { payBy, payName } from '@/lib/pay'
 import type { PdfCapture } from '@/lib/pdf-client'
 import { type Currency, type Wallet, money } from '@/lib/prices'
 import { track } from '@/lib/track'
@@ -261,18 +263,15 @@ export default function ReviewFlow({
       await startRun(id)
       return
     }
-    if (!pay.stripe) {
+    if (!payBy(pay, currency)) {
       setBusy(null)
       setCredits({ need: price })
       return
     }
-    const co = await call<{ url: string }>('/api/checkout', { review_id: id, return: 'review' })
-    if (co.ok) {
-      window.location.href = co.data.url
-      return
-    }
+    const co = await startCheckout({ review_id: id, return: 'review' })
+    if (co.status === 'left') return
     setBusy(null)
-    setError(co.message)
+    if (co.status === 'failed') setError(co.message)
   }
 
   const clean = normalizeLinks(links)
@@ -446,7 +445,7 @@ export default function ReviewFlow({
                 {short === 0 ? `Start review · ${m(price)}` : balance > 0 ? `Pay ${m(Math.max(short, currency === 'inr' ? 5000 : 100))} and start` : `Pay ${m(price)} and start`}
               </button>
               {short > 0 && balance > 0 ? <span className="small muted">Your {m(balance)} balance is used first.</span> : null}
-              {short > 0 && pay.stripe ? <span className="small muted">{currency === 'inr' ? 'UPI or card' : 'Card'}, by Stripe.</span> : null}
+              {short > 0 && payBy(pay, currency) ? <span className="small muted">{currency === 'inr' ? 'UPI or card' : 'Card'}, by {payName(payBy(pay, currency))}.</span> : null}
             </div>
             <p className="small muted" style={{ margin: '10px 0 0' }}>If the review does not come through, the full amount goes back to your balance.</p>
           </div>

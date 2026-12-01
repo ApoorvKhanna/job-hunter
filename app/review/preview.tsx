@@ -1,11 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { startCheckout } from '../checkout'
 import Credits, { type PayConfig } from '../credits'
 import Header from '../header'
 import Heatmap, { type HeatMode } from './heatmap'
 import ShareScore from './share'
 import type { Block, Fixation } from '@/lib/layout'
+import { payBy, payName } from '@/lib/pay'
 import { type Currency, MIN_CHECKOUT, type Wallet, money } from '@/lib/prices'
 import { track } from '@/lib/track'
 
@@ -55,7 +57,7 @@ export default function Preview({ email, wallet: startWallet, currency, price, p
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Same path as the review page: the balance first, then Stripe for the rest.
+  // Same path as the review page: the balance first, then a payment for the rest.
   async function unlock() {
     setBusy(true)
     setError(null)
@@ -71,20 +73,15 @@ export default function Preview({ email, wallet: startWallet, currency, price, p
       setBusy(false)
       return
     }
-    if (!pay.stripe) {
+    if (!payBy(pay, currency)) {
       setCredits(true)
       setBusy(false)
       return
     }
     track('checkout_opened', { pack: 'review', amount: Math.max(short, MIN_CHECKOUT[currency]), currency, reason: 'review' })
-    const co = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ review_id: review.id, return: 'review' }) })
-      .then((x) => x.json() as Promise<{ ok: boolean; message?: string; data?: { url: string } }>)
-      .catch(() => ({ ok: false, message: 'Could not open the payment page. Try again.' }) as { ok: boolean; message?: string; data?: { url: string } })
-    if (co.ok && co.data?.url) {
-      window.location.href = co.data.url
-      return
-    }
-    setError(co.message ?? 'Could not open the payment page. Try again.')
+    const co = await startCheckout({ review_id: review.id, return: 'review' })
+    if (co.status === 'left') return
+    if (co.status === 'failed') setError(co.message)
     setBusy(false)
   }
 
@@ -196,7 +193,7 @@ export default function Preview({ email, wallet: startWallet, currency, price, p
             {busy ? <span className="spin" /> : null}
             {short === 0 ? `Get the full review · ${m(price)}` : wallet.balance > 0 ? `Pay ${m(Math.max(short, MIN_CHECKOUT[currency]))} and get the full review` : `Get the full review · ${m(price)}`}
           </button>
-          {short > 0 && pay.stripe ? <span className="small muted">{currency === 'inr' ? 'UPI or card' : 'Card'}, by Stripe.</span> : null}
+          {short > 0 && payBy(pay, currency) ? <span className="small muted">{currency === 'inr' ? 'UPI or card' : 'Card'}, by {payName(payBy(pay, currency))}.</span> : null}
         </div>
         {error ? <div className="notice err">{error}</div> : null}
         <p className="small muted" style={{ margin: '10px 0 0' }}>If the review does not come through, the full amount goes back to your balance.</p>

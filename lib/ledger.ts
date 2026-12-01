@@ -52,7 +52,7 @@ export interface Account {
   deep?: number
   entries: Entry[]
   pending: Pending[]
-  /** Stripe Checkout sessions already credited. Never trimmed: a trimmed id
+  /** Stripe Checkout sessions and Razorpay orders already credited. Never trimmed: a trimmed id
    *  could credit twice. */
   topUps?: string[]
   /** Free uses in the last day, per allowance (timestamps). */
@@ -230,8 +230,9 @@ export async function credit(sub: string, amount: number, note: string): Promise
   })
 }
 
-/** Credit a paid Stripe Checkout session. The webhook and the return page
- *  both call this, so it credits each session exactly once. */
+/** Credit a paid Stripe Checkout session or Razorpay order (`sessionId` is
+ *  either id). The webhook and the return page both call this, so it credits
+ *  each payment exactly once. */
 export async function creditTopUp(sub: string, sessionId: string, amount: number, note: string): Promise<{ account: Account; credited: boolean }> {
   let credited = false
   const account = await mutate(sub, (a) => {
@@ -246,7 +247,7 @@ export async function creditTopUp(sub: string, sessionId: string, amount: number
 }
 
 /** Credit a paid pack (emails + deep searches) from a Stripe Checkout
- *  session, exactly once, like creditTopUp. `paid` is what the customer paid,
+ *  session or Razorpay order, exactly once, like creditTopUp. `paid` is what the customer paid,
  *  kept on the entry for the admin totals; the money balance does not move. */
 export async function creditPack(sub: string, sessionId: string, pack: Pack, paid: number): Promise<{ account: Account; credited: boolean }> {
   let credited = false
