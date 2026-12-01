@@ -41,11 +41,11 @@ export async function GET(req: Request) {
       const recent = a.pending.filter((p) => p.auto && p.status === 'approved' && Date.parse(p.at) > weekAgo)
       if (pending.length || recent.length)
         rows.push({ sub, email: a.email, name: a.name, currency: a.currency, balance: a.balance, wallet: a.customer?.status === 'ready' ? (a.customer.address ?? a.customer.id) : a.customer?.status ?? null, pending, recent })
-      // Money view: what came in (manual UPI + Stripe), what was granted,
+      // Money view: what came in (manual UPI + online top-ups), what was granted,
       // what was spent net of refunds.
       const upi = a.pending.filter((p) => p.status === 'approved')
-      const stripe = a.entries.filter((e) => e.kind === 'credit' && /^Top-up/.test(e.note))
-      const paid = upi.reduce((n, p) => n + p.paise, 0) + stripe.reduce((n, e) => n + e.amount, 0)
+      const online = a.entries.filter((e) => e.kind === 'credit' && /^Top-up/.test(e.note))
+      const paid = upi.reduce((n, p) => n + p.paise, 0) + online.reduce((n, e) => n + e.amount, 0)
       const refunds = a.entries.filter((e) => e.kind === 'credit' && /refunded|returned/.test(e.note)).reduce((n, e) => n + e.amount, 0)
       const debits = a.entries.filter((e) => e.kind === 'debit' && !/^Recharge reversed/.test(e.note))
       const spent = debits.reduce((n, e) => n + e.amount, 0) - refunds
@@ -57,10 +57,10 @@ export async function GET(req: Request) {
       const freeSteps = (['parse', 'jobs', 'contact', 'draft', 'preview'] as const).reduce((n, k) => n + (counts[k] ?? 0), 0)
       const uses = Object.values(a.uses ?? {}).flat()
       const lastAt = [a.entries[0]?.at, ...uses].filter((x): x is string => !!x).sort().at(-1) ?? null
-      people.push({ sub, email: a.email, name: a.name, currency: a.currency, created_at: a.createdAt, balance: a.balance, paid, payments: upi.length + stripe.length, spent, steps: debits.length + freeSteps, reviews, last_at: lastAt })
+      people.push({ sub, email: a.email, name: a.name, currency: a.currency, created_at: a.createdAt, balance: a.balance, paid, payments: upi.length + online.length, spent, steps: debits.length + freeSteps, reviews, last_at: lastAt })
       const t = totals[a.currency]
       t.accounts++
-      t.payments += upi.length + stripe.length
+      t.payments += upi.length + online.length
       t.paid += paid
       t.balance += a.balance
       t.spent += spent

@@ -3,7 +3,7 @@ import { getAlert, viewOf } from '@/lib/alerts'
 import { ensureAccount, walletOf } from '@/lib/ledger'
 import { listSaved } from '@/lib/saved'
 import { readSession } from '@/lib/session'
-import { payConfig, settleReturn } from '@/lib/stripe'
+import { payConfig, settleReturn } from '@/lib/razorpay'
 import Flow from './flow'
 
 export const dynamic = 'force-dynamic'

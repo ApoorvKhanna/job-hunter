@@ -12,8 +12,8 @@ Two ways in:
   LinkedIn, X, GitHub and website against the roles they want, fit and gaps
   per role, rewritten lines and a 7-day plan. Saved to the account.
 
-India pays in rupees (UPI or card) through Razorpay, everyone else in US
-dollars (card) through Stripe. An account's currency is fixed at sign-up from the visitor's
+Everyone pays through Razorpay: India in rupees (UPI or card), everyone else
+in US dollars (card). An account's currency is fixed at sign-up from the visitor's
 country (`x-vercel-ip-country`).
 
 Live: https://thejobhunter.in (the old job-hunter-in.vercel.app address redirects there)
@@ -40,19 +40,19 @@ Live: https://thejobhunter.in (the old job-hunter-in.vercel.app address redirect
   naukri-specific source or keeping TheirStack for India queries. An Indeed
   scraper does not close that gap; it is a different pool of employers.
 - Email packs (and review payments) are paid in the account's currency, over
-  plain REST (no SDKs). Rupee accounts: a Razorpay Order, paid in Razorpay's
+  plain REST (no SDKs): a Razorpay Order in rupees or dollars, paid in Razorpay's
   modal on our page (`app/checkout.ts` loads checkout.js on first use); the
   modal sends the buyer back to the same page with `?topup=<order_id>`.
   A UPI QR payment that reaches Razorpay after its window was closed is
   refunded by Razorpay on its own ("the checkout order associated to the QR
   is closed"), so the modal ignores Esc and outside clicks, the sheet asks
   UPI payers to keep it open, and closing it checks the order before giving up.
-  Dollar accounts (and rupee ones while Razorpay is off): Stripe Checkout,
-  back with `?topup=<session_id>`. Payment methods are not listed in code;
-  each Dashboard decides them. The return page and each provider's webhook
-  credit through one path that reads the payment back from the provider and
-  credits each order or session once.
-- Without Razorpay or Stripe keys, rupee accounts fall back to the old manual UPI flow (pay
+  Dollar orders show cards only (UPI is rupees only). Payment methods are not
+  listed in code; the Razorpay Dashboard decides them. The return page and the
+  webhook credit through one path (`settleOrder`) that reads the payment back
+  from Razorpay and credits each order once. Accounts that paid before
+  Razorpay keep their old Stripe session ids in `topUps`.
+- Without Razorpay keys, rupee accounts fall back to the old manual UPI flow (pay
   the QR, type the UTR, auto-credit under a daily cap, the rest approved on
   `/admin?token=…`).
 - The review: the browser renders the PDF (page images plus every text item's
@@ -87,7 +87,7 @@ whenever the call goes through.
 | 70 emails + 20 deep searches | ₹999 | $20 |
 
 New accounts get 1 free email (one account per network). The full review is
-₹479 / $9, paid from the money balance or straight through Stripe. Accounts
+₹479 / $9, paid from the money balance or straight through Razorpay. Accounts
 holding money from before packs (old top-ups, manual UPI, the old welcome
 credit) spend it on emails at ₹20 / $0.36 each, and on reviews.
 
@@ -135,14 +135,12 @@ Environment variables (all on Vercel → Settings → Environment Variables):
 | `SESSION_SECRET` | 32+ random characters |
 | `APP_URL` | `https://<host>`, no trailing slash |
 | `BLOB_READ_WRITE_TOKEN` | From the connected Vercel Blob store |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Razorpay live API key (Dashboard, Account & Settings, API keys). Rupee payments go through Razorpay once both are set; never put test keys on production |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Razorpay live API key (Dashboard, Account & Settings, API keys). Payments go through Razorpay once both are set (dollar accounts cannot pay without them); never put test keys on production |
 | `RAZORPAY_WEBHOOK_SECRET` | Secret of a Razorpay webhook at `<APP_URL>/api/razorpay/webhook` for `payment.captured` and `order.paid`. Without it, a payment still credits when the buyer lands back on our page, but not if they close the tab first |
-| `STRIPE_SECRET_KEY` | Stripe secret key, for dollar accounts. Payments stay off for them until both Stripe variables are set |
-| `STRIPE_WEBHOOK_SECRET` | Signing secret of a webhook endpoint at `<APP_URL>/api/stripe/webhook` for `checkout.session.completed` and `checkout.session.async_payment_succeeded` |
 | `REVIEW_MODEL` | Optional. Vision-capable model on the provider's router for the review. Default `anthropic/claude-sonnet-4.5` |
 | `GITHUB_TOKEN` | Optional. Lifts GitHub's 60-an-hour unauthenticated limit for profile reads |
 | `DEFAULT_CURRENCY` | Optional, `inr` (default) or `usd`: the currency for new accounts when the country is unknown (local dev) |
-| `UPI_ID`, `UPI_NAME` | Manual UPI fallback, e.g. `name@upi`. Only shown while Razorpay and Stripe are both off |
+| `UPI_ID`, `UPI_NAME` | Manual UPI fallback, e.g. `name@upi`. Only shown to rupee accounts while Razorpay is off |
 | `AUTO_CREDIT_INR_PER_DAY` | Manual UPI: instant credit per account per day. Default 99 |
 | `ADMIN_TOKEN` | Guards `/admin` and the recharge approval API |
 | `CRON_SECRET` | 16+ random characters. Vercel sends it to `/api/cron/alerts` as `Bearer …`; unset, the weekly job email never runs |
@@ -179,25 +177,23 @@ app/jobs/                  the five-step job flow with the status bar
 app/review/                the review flow, the report, the heatmap
 app/saved/                 saved reviews, jobs, contacts and drafts
 app/admin/                 money per currency, approve manual UPI
-app/credits.tsx            the email packs sheet (Razorpay / Stripe, or manual UPI)
-app/checkout.ts            starts a payment: Stripe's page or Razorpay's modal
+app/credits.tsx            the email packs sheet (Razorpay, or manual UPI)
+app/checkout.ts            starts a payment in Razorpay's modal
 app/api/auth/google/*      sign in / callback / logout
 app/api/extract            PDF / DOCX / TXT → text (free)
 app/api/{parse,jobs,contact,email,draft}   one paid step each
 app/api/review/*           start (draft), preview (free scan), run (charge + run), status, page image
-app/api/checkout           a Razorpay order (rupees) or Stripe Checkout (dollars), for a pack or a review
+app/api/checkout           a Razorpay order (rupees or dollars), for a pack or a review
 app/api/razorpay/webhook   credits a captured Razorpay payment
 app/api/razorpay/check     after the Razorpay window closes: did the order get paid anyway?
-app/api/stripe/webhook     credits a completed Stripe payment
 app/api/recharge           manual UPI: user reports a payment
 app/api/admin/recharges    operator lists / approves
 app/api/alerts             weekly job email on / off; unsubscribe/ is the link in the email
 app/api/cron/alerts        the Monday run (Vercel cron, vercel.json)
 lib/alerts.ts              alert storage, the email, the weekly run
 lib/ledger.ts              balances in the account's currency (Vercel Blob)
-lib/pay.ts                 which provider an account pays through
-lib/razorpay.ts            orders, settling an order, webhook verification
-lib/stripe.ts              Checkout + webhook verification, the return-page credit for both
+lib/pay.ts                 the pay config the browser sees
+lib/razorpay.ts            orders, settling an order, the return-page credit, webhook verification
 lib/review.ts              the review pipeline and its prompts
 lib/layout.ts              PDF text → visual lines; fallback scan
 lib/profiles.ts            LinkedIn / X / GitHub / site reads

@@ -1,22 +1,35 @@
-// Rupee payments through Razorpay Standard Checkout, over plain REST so the
-// app carries no SDK. The server creates an Order, the browser opens
-// Razorpay's modal on it (UPI and cards, whatever the Razorpay Dashboard
-// enables), and the pack or money is credited once the payment is captured.
+// Every payment goes through Razorpay Standard Checkout, over plain REST so
+// the app carries no SDK. The server creates an Order in the account's
+// currency, the browser opens Razorpay's modal on it (rupees: UPI and cards;
+// dollars: cards), and the pack or money is credited once the payment is
+// captured.
 //
 // Two paths credit, both through settleOrder, which credits an order once:
-// the return to our page after the modal closes (lib/stripe.ts settleReturn,
+// the return to our page after the modal closes (settleReturn below,
 // `?topup=order_…`), and Razorpay's webhook for people who close the tab
 // first. Neither trusts the browser: the order and its payments are read back
 // from Razorpay's API, and only orders this app opened for that account count.
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { APP_NAME, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET } from './env'
+import { APP_NAME, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, UPI_ID, UPI_NAME } from './env'
 import { creditPack, creditTopUp, getAccount } from './ledger'
+import type { PayConfig } from './pay'
 import { captureServer } from './posthog-server'
 import { type Currency, money, packById, packLabel } from './prices'
 
 const API = 'https://api.razorpay.com/v1'
 
 export const razorpayEnabled = () => !!RAZORPAY_KEY_ID && !!RAZORPAY_KEY_SECRET
+
+/** What the add-credits sheet can offer, for the client. */
+export function payConfig(): PayConfig {
+  return { razorpay: razorpayEnabled(), upi: { id: UPI_ID, name: UPI_NAME } }
+}
+
+/** Where the buyer lands after paying. Only our own pages. */
+export function returnPath(to: string | undefined, reviewId?: string): string {
+  const base = to === 'jobs' || to === 'review' || to === 'saved' ? `/${to}` : '/app'
+  return reviewId && base === '/review' ? `${base}?review=${encodeURIComponent(reviewId)}` : base
+}
 
 /** Tags this app's orders, so other payments on the same Razorpay account are
  *  never mistaken for a top-up. */
@@ -206,4 +219,18 @@ export async function settleOrder(orderId: string, opts: { sub?: string } = {}):
     await captureServer(notes.purpose === 'review' ? 'review_paid' : 'credits_bought', account.email, { amount, currency: account.currency, provider: 'razorpay', method: payment.method })
   }
   return { status: credited ? 'credited' : 'already', sub, amount, currency: account.currency, what: money(amount, account.currency) }
+}
+
+/** Back from Razorpay's modal on one of our pages: credit now rather than
+ *  wait for the webhook. Only the account that started the payment can
+ *  settle it. Returns the line to show, or null when there is nothing to say. */
+export async function settleReturn(sub: string, topup: string | undefined): Promise<string | null> {
+  if (!topup?.startsWith('order_') || !razorpayEnabled()) return null
+  const settled = await settleOrder(topup, { sub }).catch((err) => {
+    console.error('[topup] razorpay return credit failed', err)
+    return { status: 'processing' } as const
+  })
+  if (settled.status === 'credited' || settled.status === 'already') return `${settled.what} added to your account.`
+  if (settled.status === 'processing') return 'Your payment is still processing. Your account updates when it clears.'
+  return null
 }

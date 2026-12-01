@@ -6,7 +6,6 @@ import Credits, { type PayConfig } from '../credits'
 import Header from '../header'
 import Icon from '../icons'
 import { type Links, linksFromResume, normalizeLinks } from '@/lib/links'
-import { payBy, payName } from '@/lib/pay'
 import type { PdfCapture } from '@/lib/pdf-client'
 import { type Currency, type Wallet, money } from '@/lib/prices'
 import { track } from '@/lib/track'
@@ -263,7 +262,7 @@ export default function ReviewFlow({
       await startRun(id)
       return
     }
-    if (!payBy(pay, currency)) {
+    if (!pay.razorpay) {
       setBusy(null)
       setCredits({ need: price })
       return
@@ -445,7 +444,7 @@ export default function ReviewFlow({
                 {short === 0 ? `Start review · ${m(price)}` : balance > 0 ? `Pay ${m(Math.max(short, currency === 'inr' ? 5000 : 100))} and start` : `Pay ${m(price)} and start`}
               </button>
               {short > 0 && balance > 0 ? <span className="small muted">Your {m(balance)} balance is used first.</span> : null}
-              {short > 0 && payBy(pay, currency) ? <span className="small muted">{currency === 'inr' ? 'UPI or card' : 'Card'}, by {payName(payBy(pay, currency))}.</span> : null}
+              {short > 0 && pay.razorpay ? <span className="small muted">{currency === 'inr' ? 'UPI or card' : 'Card'}, by Razorpay.</span> : null}
             </div>
             <p className="small muted" style={{ margin: '10px 0 0' }}>If the review does not come through, the full amount goes back to your balance.</p>
           </div>

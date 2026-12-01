@@ -52,7 +52,7 @@ export interface Account {
   deep?: number
   entries: Entry[]
   pending: Pending[]
-  /** Stripe Checkout sessions and Razorpay orders already credited. Never trimmed: a trimmed id
+  /** Razorpay orders (and Stripe Checkout sessions, from before Razorpay) already credited. Never trimmed: a trimmed id
    *  could credit twice. */
   topUps?: string[]
   /** Free uses in the last day, per allowance (timestamps). */
@@ -96,7 +96,7 @@ export function walletOf(a: Account): Wallet {
   return { balance: a.balance, emails: a.emails ?? 0, deep: a.deep ?? 0 }
 }
 
-/** Has this account ever put money in (Stripe, manual UPI, or an operator
+/** Has this account ever put money in (Razorpay, Stripe before it, manual UPI, or an operator
  *  credit)? The welcome and refunds do not count. Manual UPI is judged by
  *  its status alone, so a reversed recharge stops counting. */
 export function hasPaid(a: Account): boolean {
@@ -230,8 +230,8 @@ export async function credit(sub: string, amount: number, note: string): Promise
   })
 }
 
-/** Credit a paid Stripe Checkout session or Razorpay order (`sessionId` is
- *  either id). The webhook and the return page both call this, so it credits
+/** Credit a paid Razorpay order (`sessionId`; Stripe Checkout session ids
+ *  from before Razorpay sit in the same list). The webhook and the return page both call this, so it credits
  *  each payment exactly once. */
 export async function creditTopUp(sub: string, sessionId: string, amount: number, note: string): Promise<{ account: Account; credited: boolean }> {
   let credited = false
@@ -246,8 +246,8 @@ export async function creditTopUp(sub: string, sessionId: string, amount: number
   return { account, credited }
 }
 
-/** Credit a paid pack (emails + deep searches) from a Stripe Checkout
- *  session or Razorpay order, exactly once, like creditTopUp. `paid` is what the customer paid,
+/** Credit a paid pack (emails + deep searches) from a Razorpay order,
+ *  exactly once, like creditTopUp. `paid` is what the customer paid,
  *  kept on the entry for the admin totals; the money balance does not move. */
 export async function creditPack(sub: string, sessionId: string, pack: Pack, paid: number): Promise<{ account: Account; credited: boolean }> {
   let credited = false

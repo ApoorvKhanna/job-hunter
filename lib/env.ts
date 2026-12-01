@@ -47,11 +47,6 @@ export const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID ?? ''
 export const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET ?? ''
 export const RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET ?? ''
 
-// Stripe: card payments for dollar accounts (and rupee accounts while Razorpay
-// is off). Both keys, or Stripe stays off.
-export const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY ?? ''
-export const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET ?? ''
-
 // Manual UPI (pay the QR, type the UTR). Only offered while online payments are off.
 export const UPI_ID = process.env.UPI_ID ?? ''
 // Recharges up to this much per account per day are credited the moment the

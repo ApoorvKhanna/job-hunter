@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { startCheckout } from './checkout'
 import Recharge from './recharge'
-import { type PayConfig, payBy, payName, payWays } from '@/lib/pay'
+import { type PayConfig, payWays } from '@/lib/pay'
 import { type Currency, LEGACY_EMAIL_PRICE, PACKS, type PackId, type Wallet, money, packLabel } from '@/lib/prices'
 import { track } from '@/lib/track'
 
@@ -20,10 +20,10 @@ const HEAD: Record<'email' | 'deep' | 'limit' | 'none', { title: string; line: s
   none: { title: 'Get emails', line: 'Searching and finding the people hiring stay free. You pay only for the emails you reveal.' },
 }
 
-// The packs sheet. Pick a pack and pay: rupee accounts by UPI or card in
-// Razorpay's modal on this page, dollar accounts by card on Stripe's page;
-// either way the page reloads with it added. With neither set up, rupee
-// accounts get the manual UPI QR, which adds money.
+// The packs sheet. Pick a pack and pay in Razorpay's modal on this page:
+// rupee accounts by UPI or card, dollar accounts by card. The page then
+// reloads with it added. With Razorpay off, rupee accounts get the manual UPI
+// QR, which adds money.
 export default function Credits({
   currency,
   wallet,
@@ -46,8 +46,7 @@ export default function Credits({
   const [msg, setMsg] = useState<string | null>(null)
   const sheet = useRef<HTMLDivElement>(null)
   const head = HEAD[reason ?? 'none']
-  const by = payBy(pay, currency)
-  const manual = !by && currency === 'inr' && !!pay.upi.id
+  const manual = !pay.razorpay && currency === 'inr' && !!pay.upi.id
 
   // Staging: bring the sheet to the eye and put focus on the choice. Esc
   // closes it, like every other sheet people use.
@@ -105,7 +104,7 @@ export default function Credits({
         <button className="btn ghost sm" onClick={onClose}>Close</button>
       </div>
       <p className="small muted">{head.line}</p>
-      {!by ? (
+      {!pay.razorpay ? (
         <div className="notice">Payments are not switched on yet. Try again later.</div>
       ) : (
         <>
@@ -124,8 +123,8 @@ export default function Credits({
             {busy ? <span className="spin" /> : null} Pay {money(chosen.price[currency], currency)} {payWays(currency)}
           </button>
           <p className="small muted" style={{ margin: '10px 0 0' }}>
-            {packLabel(chosen)}. Never expire. Secure checkout by {payName(by)}; you come straight back here.
-            {by === 'razorpay' ? ' Paying by UPI: after you approve it in your app, keep the payment window open until it says paid.' : ''}
+            {packLabel(chosen)}. Never expire. Secure checkout by Razorpay; you come straight back here.
+            {currency === 'inr' ? ' Paying by UPI: after you approve it in your app, keep the payment window open until it says paid.' : ''}
             {wallet.balance >= LEGACY_EMAIL_PRICE[currency] ? ` Your ${money(wallet.balance, currency)} from before still buys emails at ${money(LEGACY_EMAIL_PRICE[currency], currency)} each.` : ''}
           </p>
           {msg ? <div className="notice err">{msg}</div> : null}

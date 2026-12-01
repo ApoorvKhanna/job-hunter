@@ -1,10 +1,9 @@
 'use client'
 
-// Start a payment from the browser. The server picks the way: Stripe answers
-// with a page to go to; Razorpay answers with an order, and its modal opens
-// right here. After a Razorpay payment we land on our own page with
-// `?topup=<order_id>`, exactly like coming back from Stripe, so the page
-// credits it and says so (lib/stripe.ts settleReturn).
+// Start a payment from the browser. The server makes a Razorpay order and its
+// modal opens right here. After paying we land on our own page with
+// `?topup=<order_id>`, and the page credits it and says so (lib/razorpay.ts
+// settleReturn).
 
 const SCRIPT = 'https://checkout.razorpay.com/v1/checkout.js'
 
@@ -72,9 +71,9 @@ async function checkOrder(orderId: string): Promise<'paid' | 'processing' | 'unp
 const FAILED = 'Could not open the payment page. Try again.'
 
 export async function startCheckout(body: { pack: string; return: string } | { review_id: string; return: string }): Promise<CheckoutResult> {
-  // Warm the script while the server makes the order; Stripe never needs it.
+  // Warm the script while the server makes the order.
   const script = loadScript()
-  let j: { ok: boolean; message?: string; data?: { url?: string; razorpay?: OrderView } }
+  let j: { ok: boolean; message?: string; data?: { razorpay?: OrderView } }
   try {
     const res = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     if (res.status === 401) {
@@ -86,10 +85,6 @@ export async function startCheckout(body: { pack: string; return: string } | { r
     return { status: 'failed', message: FAILED }
   }
   if (!j.ok) return { status: 'failed', message: j.message ?? FAILED }
-  if (j.data?.url) {
-    window.location.href = j.data.url
-    return { status: 'left' }
-  }
   const o = j.data?.razorpay
   if (!o) return { status: 'failed', message: FAILED }
   if (!(await script) || !window.Razorpay) return { status: 'failed', message: 'Could not load the payment window. Check your connection, or turn off an ad blocker, and try again.' }

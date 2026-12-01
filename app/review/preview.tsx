@@ -7,7 +7,6 @@ import Header from '../header'
 import Heatmap, { type HeatMode } from './heatmap'
 import ShareScore from './share'
 import type { Block, Fixation } from '@/lib/layout'
-import { payBy, payName } from '@/lib/pay'
 import { type Currency, MIN_CHECKOUT, type Wallet, money } from '@/lib/prices'
 import { track } from '@/lib/track'
 
@@ -73,7 +72,7 @@ export default function Preview({ email, wallet: startWallet, currency, price, p
       setBusy(false)
       return
     }
-    if (!payBy(pay, currency)) {
+    if (!pay.razorpay) {
       setCredits(true)
       setBusy(false)
       return
@@ -193,7 +192,7 @@ export default function Preview({ email, wallet: startWallet, currency, price, p
             {busy ? <span className="spin" /> : null}
             {short === 0 ? `Get the full review · ${m(price)}` : wallet.balance > 0 ? `Pay ${m(Math.max(short, MIN_CHECKOUT[currency]))} and get the full review` : `Get the full review · ${m(price)}`}
           </button>
-          {short > 0 && payBy(pay, currency) ? <span className="small muted">{currency === 'inr' ? 'UPI or card' : 'Card'}, by {payName(payBy(pay, currency))}.</span> : null}
+          {short > 0 && pay.razorpay ? <span className="small muted">{currency === 'inr' ? 'UPI or card' : 'Card'}, by Razorpay.</span> : null}
         </div>
         {error ? <div className="notice err">{error}</div> : null}
         <p className="small muted" style={{ margin: '10px 0 0' }}>If the review does not come through, the full amount goes back to your balance.</p>

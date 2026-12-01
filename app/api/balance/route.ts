@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { ensureAccount, walletOf } from '@/lib/ledger'
 import { readSession } from '@/lib/session'
-import { payConfig } from '@/lib/stripe'
+import { payConfig } from '@/lib/razorpay'
 
 export const dynamic = 'force-dynamic'
 

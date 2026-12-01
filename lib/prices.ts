@@ -88,6 +88,6 @@ export function currencyForCountry(code: string | null | undefined, fallback: Cu
   return code.toUpperCase() === 'IN' ? 'inr' : 'usd'
 }
 
-/** Manual UPI (QR + UTR) amounts, only shown while Stripe is not set up.
+/** Manual UPI (QR + UTR) amounts, only shown while Razorpay is not set up.
  *  These add money, which buys emails at the legacy price. */
 export const RECHARGE_OPTIONS_INR = [149, 499, 999] as const

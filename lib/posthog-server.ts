@@ -1,5 +1,5 @@
 // Product events from the server, for the steps the browser never sees: a
-// new account, and a payment Stripe confirmed. Same PostHog project as the
+// new account, and a payment Razorpay confirmed. Same PostHog project as the
 // browser (its public key can only write). distinct_id is the sign-in email,
 // which is what the browser identifies with (app/header.tsx). Production only,
 // best-effort, and never slows a request by more than a moment.

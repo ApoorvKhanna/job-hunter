@@ -1,23 +1,12 @@
-// Which way an account pays online, for the server and the browser alike.
-// Rupee accounts pay through Razorpay (UPI and cards, on our page); dollar
-// accounts, and rupee accounts while Razorpay is off, through Stripe's page.
+// How an account pays online, for the server and the browser alike. Every
+// account pays in Razorpay's modal on our page: rupee accounts by UPI or card,
+// dollar accounts by card. With Razorpay off, rupee accounts get the manual
+// UPI QR and dollar accounts cannot pay.
 import type { Currency } from './prices'
 
-export interface PayConfig { stripe: boolean; razorpay: boolean; upi: { id: string; name: string } }
-
-export type PayBy = 'razorpay' | 'stripe' | null
-
-export function payBy(pay: Pick<PayConfig, 'stripe' | 'razorpay'>, currency: Currency): PayBy {
-  if (currency === 'inr' && pay.razorpay) return 'razorpay'
-  return pay.stripe ? 'stripe' : null
-}
+export interface PayConfig { razorpay: boolean; upi: { id: string; name: string } }
 
 /** "by UPI or card", for the pay button. */
 export function payWays(currency: Currency): string {
   return currency === 'inr' ? 'by UPI or card' : 'by card'
-}
-
-/** "Razorpay" or "Stripe", for the line under the button. */
-export function payName(by: PayBy): string {
-  return by === 'razorpay' ? 'Razorpay' : 'Stripe'
 }

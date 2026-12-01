@@ -4,7 +4,7 @@ import { REVIEW_PRICE } from '@/lib/prices'
 import { recoverStale } from '@/lib/review'
 import { getReview } from '@/lib/review-store'
 import { readSession } from '@/lib/session'
-import { payConfig } from '@/lib/stripe'
+import { payConfig } from '@/lib/razorpay'
 import Preview from '../preview'
 import Report from '../report'
 

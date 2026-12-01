@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { ensureAccount, walletOf } from '@/lib/ledger'
 import { listSaved } from '@/lib/saved'
 import { readSession } from '@/lib/session'
-import { payConfig, settleReturn } from '@/lib/stripe'
+import { payConfig, settleReturn } from '@/lib/razorpay'
 import SavedView from './saved'
 
 export const dynamic = 'force-dynamic'

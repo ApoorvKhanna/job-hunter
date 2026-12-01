@@ -4,7 +4,7 @@ import { REVIEW_PRICE } from '@/lib/prices'
 import { validId } from '@/lib/review-store'
 import { listSaved } from '@/lib/saved'
 import { readSession } from '@/lib/session'
-import { payConfig, settleReturn } from '@/lib/stripe'
+import { payConfig, settleReturn } from '@/lib/razorpay'
 import ReviewFlow from './review-flow'
 
 export const dynamic = 'force-dynamic'
