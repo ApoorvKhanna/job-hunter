@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import posthog from 'posthog-js'
 import { analyticsOn } from '@/lib/analytics'
 import { type Currency, LEGACY_EMAIL_PRICE, type Wallet, money } from '@/lib/prices'
+import { NAMES } from '@/lib/names'
 
 export type TabId = 'home' | 'jobs' | 'review' | 'saved'
 
@@ -43,8 +44,9 @@ export default function Header({ active, email, wallet, currency, onRecharge }: 
     <nav className="nav">
       <a className="brand" href="/app">Job Hunter</a>
       <div className="nav-right">
-        {tab('jobs', '/jobs', 'Find jobs')}
-        {tab('review', '/review', 'Resume review')}
+        {tab('home', '/app', 'Home')}
+        {tab('jobs', '/jobs', NAMES.jobSearch)}
+        {tab('review', '/review', NAMES.score)}
         {tab('saved', '/saved', 'Saved')}
         <span className={`balance${low ? ' low' : ''}${bump ? ' bump' : ''}`}>
           {/* One number, so the header never wraps: emails, or for an older
@@ -52,10 +54,10 @@ export default function Header({ active, email, wallet, currency, onRecharge }: 
               the tooltip. */}
           <span className="amt" title={`${title}, for ${email}`}>
             {wallet.emails === 0 && wallet.balance > 0
-              ? <><span className="amt-label">Balance:</span> {money(wallet.balance, currency)}</>
-              : <><span className="amt-label">Emails:</span> {wallet.emails}</>}
+              ? <>{money(wallet.balance, currency)} <span className="amt-label">balance</span></>
+              : <>{wallet.emails} <span className="amt-label">{wallet.emails === 1 ? 'email credit' : 'email credits'}</span></>}
           </span>
-          <button className="go" onClick={onRecharge}>Get emails</button>
+          <button className="go" onClick={onRecharge}>Buy</button>
         </span>
         <form action="/api/auth/logout" method="post" onSubmit={() => { if (analyticsOn()) posthog.reset() }}><button className="btn ghost sm" type="submit">Sign out</button></form>
       </div>

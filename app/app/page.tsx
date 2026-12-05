@@ -3,17 +3,19 @@ import { ensureAccount, walletOf } from '@/lib/ledger'
 import { listSaved } from '@/lib/saved'
 import { readSession } from '@/lib/session'
 import { payConfig, settleReturn } from '@/lib/razorpay'
+import { describeSearch, getAlert } from '@/lib/alerts'
 import Home from './home'
 
 export const dynamic = 'force-dynamic'
 
-// The first screen after sign-in: two ways in.
-export default async function AppPage({ searchParams }: { searchParams: Promise<{ topup?: string }> }) {
+// The first screen after sign-in: what you can do, with where you left off.
+export default async function AppPage({ searchParams }: { searchParams: Promise<{ topup?: string; credits?: string }> }) {
   const session = await readSession()
   if (!session) redirect('/')
   await ensureAccount(session)
-  const notice = await settleReturn(session.sub, (await searchParams).topup)
-  const [account, items] = await Promise.all([ensureAccount(session), listSaved(session.sub)])
+  const sp = await searchParams
+  const notice = await settleReturn(session.sub, sp.topup)
+  const [account, items, alert] = await Promise.all([ensureAccount(session), listSaved(session.sub), getAlert(session.sub).catch(() => null)])
   const reviews = items.filter((i) => i.kind === 'review')
   const last = reviews[0]?.kind === 'review' ? reviews[0] : null
   return (
@@ -31,6 +33,8 @@ export default async function AppPage({ searchParams }: { searchParams: Promise<
         reviews: reviews.length,
       }}
       lastReview={last ? { id: last.id, at: last.at, roles: last.roles, overall: last.overall } : null}
+      alert={alert?.on ? describeSearch(alert) : null}
+      openCredits={sp.credits === '1'}
     />
   )
 }

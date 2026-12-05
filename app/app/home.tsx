@@ -5,7 +5,10 @@ import Credits, { type PayConfig } from '../credits'
 import Header from '../header'
 import Icon from '../icons'
 import { type Currency, LEGACY_EMAIL_PRICE, REVIEW_PRICE, type Wallet, money } from '@/lib/prices'
+import { NAMES } from '@/lib/names'
 
+// Home after sign-in: the three things Job Hunter does, each with where you
+// left off, and your email credits. Same flows behind every card.
 export default function Home({
   email,
   firstName,
@@ -15,6 +18,8 @@ export default function Home({
   notice,
   counts,
   lastReview,
+  alert,
+  openCredits,
 }: {
   email: string
   firstName: string
@@ -24,11 +29,15 @@ export default function Home({
   notice: string | null
   counts: { jobs: number; drafts: number; contacts: number; reviews: number }
   lastReview: { id: string; at: string; roles: string[]; overall: number | null } | null
+  /** The search your weekly job alert runs, when it is on. */
+  alert: string | null
+  openCredits?: boolean
 }) {
   const [wallet, setWallet] = useState(startWallet)
-  const [credits, setCredits] = useState(false)
+  const [credits, setCredits] = useState(!!openCredits)
   const m = (n: number) => money(n, currency)
   const emailsNow = wallet.emails + Math.floor(wallet.balance / LEGACY_EMAIL_PRICE[currency])
+  const started = counts.jobs + counts.drafts + counts.contacts > 0
 
   return (
     <main className="wrap wide">
@@ -36,49 +45,79 @@ export default function Home({
       {notice ? <div className="notice ok">{notice}</div> : null}
       {credits ? <Credits currency={currency} wallet={wallet} pay={pay} returnTo="app" onClose={() => setCredits(false)} onCredited={(balance) => setWallet((w) => ({ ...w, balance }))} /> : null}
 
-      <h1 className="choose-title">{firstName ? `${firstName}, what` : 'What'} do you want to do today?</h1>
-      <p className="muted" style={{ marginTop: -4 }}>
-        Searching and finding the people hiring are free. {emailsNow > 0 ? `You have ${emailsNow} ${emailsNow === 1 ? 'email' : 'emails'} to reveal.` : 'You pay only for the emails you reveal.'}
-      </p>
+      <h1 className="home-title">{firstName ? `${firstName}, what` : 'What'} do you want to do today?</h1>
 
-      <div className="choose">
-        <a className="choice" href="/jobs">
-          <span className="choice-kicker">Free to search · pay per email</span>
-          <span className="choice-head"><Icon name="search" size={22} weight={600} /><b>Find jobs and the people hiring</b></span>
-          <span className="choice-body">Upload your resume. Get fresh openings that fit, the managers and recruiters at each company, their email, and a note written from your experience.</span>
-          <span className="choice-prices">
-            <span>Read resume <i>Free</i></span>
-            <span>Job search <i>Free</i></span>
-            <span>People hiring <i>Free</i></span>
-            <span>Their email <i>1 credit</i></span>
-            <span>Your note <i>Free</i></span>
-          </span>
-          {counts.jobs + counts.drafts + counts.contacts > 0 ? (
-            <span className="choice-past">{counts.jobs} saved jobs · {counts.contacts} contacts · {counts.drafts} drafts</span>
-          ) : null}
-          <span className="btn">Start a job search <Icon name="arrow" size={15} weight={500} /></span>
-        </a>
+      <div className="credit-strip">
+        <span>
+          {emailsNow > 0
+            ? `You have ${emailsNow} ${emailsNow === 1 ? 'email credit' : 'email credits'}. Everything else is free.`
+            : 'You have no email credits. Searching, HR contacts and notes are still free.'}
+        </span>
+        <button className="btn sm ghost" onClick={() => setCredits(true)}>
+          Buy email credits
+        </button>
+      </div>
 
-        <a className="choice feature" href="/review">
-          <span className="choice-kicker">Free 6-second scan · full review {m(REVIEW_PRICE[currency])}</span>
-          <span className="choice-head"><Icon name="eye" size={22} weight={600} /><b>Resume and profile review</b></span>
-          <span className="choice-body">See where a recruiter’s eye lands on your resume in the first six seconds. We check your LinkedIn, X, GitHub and website against the roles you want, then tell you exactly what to fix.</span>
-          <span className="choice-list">
-            <span>Eye-tracking heatmap of your resume</span>
-            <span>LinkedIn, X, GitHub and site check</span>
-            <span>Fit and gaps for each target role</span>
-            <span>Rewritten headline, summary and bullets</span>
+      <div className="home-grid">
+        <a className="home-card main" href="/jobs">
+          <span className="home-card-head">
+            <Icon name="search" size={20} weight={600} />
+            <b>{NAMES.jobSearch}</b>
           </span>
-          {lastReview ? (
-            <span className="choice-past">
-              Last review{lastReview.overall != null ? `: ${lastReview.overall}/100` : ''} for {lastReview.roles.join(', ')}
+          <span className="home-card-body">Upload your resume and get {NAMES.matches.toLowerCase()}, the HR and hiring managers at each company, their email ID, and a cold email or referral request.</span>
+          <span className="home-card-prices">
+            <span>
+              Job matches <i>Free</i>
+            </span>
+            <span>
+              HR contacts <i>Free</i>
+            </span>
+            <span>
+              Email ID <i>1 credit</i>
+            </span>
+            <span>
+              Your note <i>Free</i>
+            </span>
+          </span>
+          {started ? (
+            <span className="home-card-past">
+              {counts.jobs} saved jobs · {counts.contacts} email IDs · {counts.drafts} notes
             </span>
           ) : null}
-          <span className="btn">Scan my resume free <Icon name="arrow" size={15} weight={500} /></span>
+          <span className="btn">{started ? 'Search again' : 'Start a job search'}</span>
+        </a>
+
+        <a className="home-card" href="/review">
+          <span className="home-card-head">
+            <Icon name="eye" size={20} weight={600} />
+            <b>{NAMES.score}</b>
+          </span>
+          <span className="home-card-body">
+            Your score out of 100 and where a recruiter&rsquo;s eye lands in the first six seconds, free. The full resume and LinkedIn review is {m(REVIEW_PRICE[currency])}.
+          </span>
+          {lastReview ? (
+            <span className="home-card-past">
+              Last score{lastReview.overall != null ? `: ${lastReview.overall}/100` : ''} for {lastReview.roles.join(', ')}
+            </span>
+          ) : null}
+          <span className="btn ghost">{lastReview ? 'Check again' : 'Check my resume score'}</span>
+        </a>
+
+        <a className="home-card" href="/jobs">
+          <span className="home-card-head">
+            <Icon name="mail" size={20} weight={600} />
+            <b>{NAMES.alerts}</b>
+          </span>
+          <span className="home-card-body">
+            {alert ? `On: new openings for ${alert}, every Monday morning.` : 'New openings for your job titles every Monday morning, free. Turn them on from your search results.'}
+          </span>
+          <span className="btn ghost">{alert ? 'Change alerts' : 'Set up job alerts'}</span>
         </a>
       </div>
 
-      <p className="footer">Everything you get is saved to your account and free to reopen. <a href="/saved">Saved results →</a></p>
+      <p className="footer">
+        Your jobs, email IDs, notes and reviews are saved and free to reopen. <a href="/saved">Saved</a>
+      </p>
     </main>
   )
 }

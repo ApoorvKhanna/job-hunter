@@ -3,7 +3,11 @@ import { GOOGLE_CLIENT_ID } from '@/lib/env'
 import { visitorCurrency } from '@/lib/ledger'
 import { PACKS, REVIEW_PRICE, money } from '@/lib/prices'
 import { readSession } from '@/lib/session'
-import Icon from './icons'
+import { faq } from '@/lib/faq'
+import { NAMES } from '@/lib/names'
+import { PackCards, perEmail } from './pack-cards'
+import FaqList from './faq-list'
+import SiteNav, { GoogleButton } from './site-nav'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,140 +20,163 @@ const ERRORS: Record<string, string> = {
   blocked: 'This account is not able to use Job Hunter.',
 }
 
+// The public home page (structure from the 2026-12-05 market research): what
+// it does and what it costs in the first screen, the four steps, the resume
+// score and review, job alerts, prices, what Job Hunter is not, questions.
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const session = await readSession()
   if (session) redirect('/app')
   const { error } = await searchParams
   const c = await visitorCurrency()
   const m = (n: number) => money(n, c)
-  const from = m(PACKS[0].price[c])
-  return (
-    <main className="landing">
-      <nav className="nav">
-        <span className="brand">Job Hunter</span>
-        <span className="nav-right small">Free to search · your first email is on us</span>
-      </nav>
+  const cheapest = PACKS.reduce((a, b) => (b.price[c] / b.emails < a.price[c] / a.emails ? b : a))
+  const ready = !!GOOGLE_CLIENT_ID
 
-      <section className="hero">
-        <div className="hero-text">
-          <h1>Find jobs that fit. Know who to contact.</h1>
-          <p className="muted">
-            Search fresh openings and find the people hiring, free. Pay only for the emails you reveal. Or see your resume
-            the way a recruiter does in the first six seconds, also free.
+  return (
+    <main className="site">
+      <SiteNav ready={ready} />
+
+      <section className="lp-hero">
+        <div className="lp-hero-text">
+          <h1>Find jobs that fit your resume, and email the HR who&rsquo;s hiring.</h1>
+          <p className="lp-sub">
+            Upload your resume once. Job Hunter finds matching openings, the HR and hiring managers at each company, their email ID, and writes your note. You
+            pay only for the email IDs we find.
           </p>
           {error ? <div className="notice err">{ERRORS[error] ?? `Sign-in failed (${error}).`}</div> : null}
-          <p style={{ margin: '18px 0 8px' }}>
-            <a className="btn" href="/api/auth/google/start" aria-disabled={!GOOGLE_CLIENT_ID}>
-              <GoogleMark /> Continue with Google
-            </a>
-          </p>
-          <p className="small muted" style={{ margin: 0 }}>
-            Free to start, and your first email is on us. Email packs from {from} {c === 'inr' ? 'by UPI or card' : 'by card'}.
+          <div className="lp-cta">
+            <GoogleButton ready={ready} label="Start free with Google" big />
+          </div>
+          <p className="lp-fine">
+            Free: job search, HR contacts, cold emails, resume score and job alerts. Email IDs from {perEmail(cheapest, c)} each, only when found
+            {c === 'inr' ? ', by UPI or card' : ''}.
           </p>
         </div>
-        <div className="art-wrap"><img className="art" src="/odyssey.jpg" alt="A figure in a red cloak on marble steps beneath an arch, a moon in a deep blue sky, red roses below" /></div>
+        <Example />
       </section>
 
-      <h2 className="lane-title">What you get <span>One example, start to finish</span></h2>
-      <div className="example" aria-label="An example result">
-        <div>
-          <span className="ex-k">The job</span>
-          <span className="ex-v">Senior Product Manager, Payments</span>
-          <div className="ex-m">A Series B fintech · Bengaluru · posted 3 days ago</div>
-        </div>
-        <div>
-          <span className="ex-k">The person hiring</span>
-          <span className="ex-v">Priya S., Head of Product</span>
-          <div className="ex-m">Picked from the managers and recruiters at the company, with their LinkedIn</div>
-        </div>
-        <div>
-          <span className="ex-k">Their email</span>
-          <span className="ex-mail">priya.s@••••••••.com</span>
-          <div className="ex-m">Their work address, so your note skips the job portal</div>
-        </div>
-        <div>
-          <span className="ex-k">Your note</span>
-          <span className="ex-note">“Hi Priya, I led the UPI AutoPay rollout at my last company and took mandate success from 61% to 84%…”</span>
-          <div className="ex-m">Written from your resume and the posting</div>
-        </div>
-      </div>
-      <p className="example-cap">An illustration with the details changed. Yours comes from your resume and live postings.</p>
+      <section className="lp-section" id="how" aria-labelledby="how-title">
+        <h2 id="how-title">How it works</h2>
+        <ol className="lp-steps">
+          <li>
+            <b>Upload your resume</b>
+            <span>PDF or DOCX. We read it and suggest job titles from your experience.</span>
+            <i>Free</i>
+          </li>
+          <li id="job-search">
+            <b>{NAMES.matches}</b>
+            <span>Recent openings for those titles, in your city, anywhere in India, abroad or remote.</span>
+            <i>Free</i>
+          </li>
+          <li id="hr-email">
+            <b>{NAMES.hr}</b>
+            <span>The people at each company who hire for the role, with their LinkedIn. Then their work email ID.</span>
+            <i>Free, then 1 credit an email</i>
+          </li>
+          <li>
+            <b>{NAMES.outreach}</b>
+            <span>A short note written from your resume and the posting. You send it from your own email.</span>
+            <i>Free</i>
+          </li>
+        </ol>
+      </section>
 
-      <h2 className="lane-title">Job hunt <span>Free to search. Pay only for emails.</span></h2>
-      <div className="stepgrid">
-        <div>
-          <span className="num">I</span><Icon name="resume" size={18} weight={600} />
-          <b>Add your resume</b>
-          Upload a PDF or DOCX, or paste the text. We suggest job titles from your experience.
-          <span className="price">Free</span>
+      <section className="lp-section" id="resume-score" aria-labelledby="score-title">
+        <h2 id="score-title">Know how your resume reads</h2>
+        <div className="lp-two">
+          <article className="lp-card">
+            <h3>{NAMES.score}</h3>
+            <p>A score out of 100, and a heatmap of where a recruiter&rsquo;s eye lands in the first six seconds: what they see and the strong points they skip.</p>
+            <span className="lp-price">Free</span>
+          </article>
+          <article className="lp-card">
+            <h3>{NAMES.review}</h3>
+            <p>
+              Your LinkedIn, GitHub, X and website checked against up to three target roles: your fit, the gaps, the keywords you&rsquo;re missing, and a rewritten
+              headline, summary and bullets.
+            </p>
+            <span className="lp-price">{m(REVIEW_PRICE[c])}, once</span>
+          </article>
         </div>
-        <div>
-          <span className="num">II</span><Icon name="search" size={18} weight={600} />
-          <b>Find matching jobs</b>
-          Adjust titles, country and date range, then search recent openings.
-          <span className="price">Free</span>
-        </div>
-        <div>
-          <span className="num">III</span><Icon name="people" size={18} weight={600} />
-          <b>Find contacts</b>
-          Managers and recruiters at the company.
-          <span className="price">Free</span>
-        </div>
-        <div>
-          <span className="num">IV</span><Icon name="mail" size={18} weight={600} />
-          <b>Get their email</b>
-          The work email of the person you choose. Only used when one is found.
-          <span className="price">1 email credit</span>
-        </div>
-        <div>
-          <span className="num">V</span><Icon name="pen" size={18} weight={600} />
-          <b>Draft your note</b>
-          Written from your experience and the role. Review it, send it when ready.
-          <span className="price">Free</span>
-        </div>
-      </div>
+      </section>
 
-      <p className="small muted" style={{ margin: '10px 0 0' }}>
-        Emails come in packs that never expire: {PACKS.map((k) => `${k.emails} for ${m(k.price[c])}`).join(', ')}. Every pack adds deep searches, which look through a second, larger job database when the free search comes back thin. Free searches have a daily limit.
-      </p>
+      <section className="lp-section" id="job-alerts" aria-labelledby="alerts-title">
+        <div className="lp-band">
+          <div>
+            <h2 id="alerts-title">{NAMES.alerts}</h2>
+            <p>New openings for your job titles in your inbox every Monday morning, free. Turn them on after your first search, and stop them with one click.</p>
+          </div>
+          <GoogleButton ready={ready} label="Get job alerts" />
+        </div>
+      </section>
 
-      <h2 className="lane-title">Resume and profile review <span>6-second scan free · full review {m(REVIEW_PRICE[c])}</span></h2>
-      <div className="stepgrid four">
-        <div>
-          <Icon name="eye" size={18} weight={600} />
-          <b>Where the eye goes</b>
-          A heatmap of what a recruiter sees in the first six seconds, and the strong points they skip.
-          <span className="price">Free</span>
-        </div>
-        <div>
-          <Icon name="profile" size={18} weight={600} />
-          <b>Your profiles, checked</b>
-          LinkedIn, X, GitHub and your website, read against your resume. Add the ones you have.
-        </div>
-        <div>
-          <Icon name="star" size={18} weight={600} />
-          <b>Fit for each role</b>
-          Up to three target roles: your fit, the gaps, and the keywords recruiters search for.
-        </div>
-        <div>
-          <Icon name="pen" size={18} weight={600} />
-          <b>What to change</b>
-          A rewritten headline, summary and bullets, plus a plan for the next seven days. Saved to your account.
-        </div>
-      </div>
+      <section className="lp-section" id="pricing" aria-labelledby="pricing-title">
+        <h2 id="pricing-title">Pricing</h2>
+        <p className="lp-lead">Buy email credits once and use them whenever you like. One credit reveals one HR email ID; if we don&rsquo;t find it, you keep the credit.</p>
+        <PackCards currency={c} action={() => <GoogleButton ready={ready} label="Start free" small />} />
+        <p className="lp-fine center">
+          No subscription. Credits never expire. {c === 'inr' ? 'Pay by UPI or card through Razorpay.' : 'Pay by card through Razorpay.'}{' '}
+          <a href="/pricing">See every price</a>
+        </p>
+      </section>
 
-      <p className="footer">An email credit is used only when an email is found. Your reviews, jobs, emails and drafts are saved automatically and free to reopen.</p>
+      <section className="lp-section" aria-labelledby="not-title">
+        <h2 id="not-title">What Job Hunter is not</h2>
+        <ul className="lp-not">
+          <li>
+            <b>Not a placement agency.</b> We don&rsquo;t promise interviews or jobs, and we never ask for money to apply on your behalf.
+          </li>
+          <li>
+            <b>Not a mass mailer.</b> We never send email for you. You copy the note and send it yourself, to one person at a time.
+          </li>
+          <li>
+            <b>Not reading your mail.</b> Google sign-in only shares your name and email address.
+          </li>
+        </ul>
+      </section>
+
+      <section className="lp-section" id="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions</h2>
+        <FaqList items={faq(c)} />
+      </section>
+
+      <section className="lp-end">
+        <h2>Find the role, and the person hiring for it.</h2>
+        <GoogleButton ready={ready} label="Start free with Google" big />
+      </section>
+
+      <footer className="site-foot small muted">
+        <span>Job Hunter</span>
+        <a href="/pricing">Pricing</a>
+        <a href="#faq">Questions</a>
+      </footer>
     </main>
   )
 }
 
-function GoogleMark() {
+/** One result, start to finish, as it appears in the app. */
+function Example() {
   return (
-    <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
-      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.4-.4-3.5z" />
-      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
-      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
-      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
-    </svg>
+    <aside className="lp-example" aria-label="An example result">
+      <div className="ex-row">
+        <span className="ex-k">Job match</span>
+        <span className="ex-v">Senior Product Manager, Payments</span>
+        <span className="ex-m">A Series B fintech · Bengaluru · posted 3 days ago</span>
+      </div>
+      <div className="ex-row">
+        <span className="ex-k">Hiring manager</span>
+        <span className="ex-v">Priya S., Head of Product</span>
+        <span className="ex-m">with her LinkedIn</span>
+      </div>
+      <div className="ex-row">
+        <span className="ex-k">Email ID</span>
+        <span className="ex-mail">priya.s@••••••••.com</span>
+      </div>
+      <div className="ex-row">
+        <span className="ex-k">Your note</span>
+        <span className="ex-note">&ldquo;Hi Priya, I led the UPI AutoPay rollout at my last company and took mandate success from 61% to 84%…&rdquo;</span>
+      </div>
+      <p className="ex-cap">An example with the details changed.</p>
+    </aside>
   )
 }

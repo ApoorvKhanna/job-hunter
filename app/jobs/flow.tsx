@@ -6,6 +6,7 @@ import Credits, { type PayConfig, type PayReason } from '../credits'
 import Header from '../header'
 import Icon from '../icons'
 import type { AlertView } from '@/lib/alerts'
+import { JOB_STEPS } from '@/lib/names'
 import { COUNTRIES, countryFlag } from '@/lib/countries'
 import { plural, postedOn } from '@/lib/format'
 import { type Currency, LEGACY_EMAIL_PRICE, type Step, type Wallet, money } from '@/lib/prices'
@@ -20,7 +21,7 @@ type Api<T> =
 /** Below this many postings the free search counts as thin. */
 const THIN = 10
 
-const STEPS = ['Resume', 'Profile', 'Jobs', 'Contacts', 'Email'] as const
+const STEPS = JOB_STEPS
 type StepIndex = 0 | 1 | 2 | 3 | 4
 
 async function post<T>(path: string, body: unknown): Promise<Api<T>> {

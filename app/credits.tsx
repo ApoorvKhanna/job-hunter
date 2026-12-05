@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { startCheckout } from './checkout'
+import { RECOMMENDED } from './pack-cards'
 import Recharge from './recharge'
 import { type PayConfig, payWays } from '@/lib/pay'
 import { type Currency, LEGACY_EMAIL_PRICE, PACKS, type PackId, type Wallet, money, packLabel } from '@/lib/prices'
@@ -41,7 +42,8 @@ export default function Credits({
   onClose: () => void
   onCredited?: (balance: number) => void
 }) {
-  const [pick, setPick] = useState<PackId>('s')
+  // The recommended pack is picked to start (the same one Pricing marks).
+  const [pick, setPick] = useState<PackId>(RECOMMENDED)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const sheet = useRef<HTMLDivElement>(null)
@@ -115,7 +117,7 @@ export default function Credits({
                 <span className="pack-deep">+ {p.deep} deep searches</span>
                 <span className="pack-price">{money(p.price[currency], currency)}</span>
                 <span className="pack-each">about {money(each(p.price[currency], p.emails), currency)} an email</span>
-                {p.id === cheapest.id ? <span className="amount-tag">Lowest per email</span> : null}
+                {p.id === RECOMMENDED ? <span className="amount-tag">Recommended</span> : p.id === cheapest.id ? <span className="amount-tag">Lowest per email</span> : null}
               </button>
             ))}
           </div>
@@ -123,7 +125,7 @@ export default function Credits({
             {busy ? <span className="spin" /> : null} Pay {money(chosen.price[currency], currency)} {payWays(currency)}
           </button>
           <p className="small muted" style={{ margin: '10px 0 0' }}>
-            {packLabel(chosen)}. Never expire. Secure checkout by Razorpay; you come straight back here.
+            {packLabel(chosen)}. One credit reveals one email ID; if we don&rsquo;t find it, you keep the credit. Credits never expire. Secure checkout by Razorpay; you come straight back here.
             {currency === 'inr' ? ' Paying by UPI: after you approve it in your app, keep the payment window open until it says paid.' : ''}
             {wallet.balance >= LEGACY_EMAIL_PRICE[currency] ? ` Your ${money(wallet.balance, currency)} from before still buys emails at ${money(LEGACY_EMAIL_PRICE[currency], currency)} each.` : ''}
           </p>
