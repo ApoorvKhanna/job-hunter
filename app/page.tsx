@@ -8,6 +8,7 @@ import { NAMES } from '@/lib/names'
 import { PackCards, perEmail } from './pack-cards'
 import FaqList from './faq-list'
 import SiteNav, { GoogleButton } from './site-nav'
+import { StartButton } from './start-button'
 
 export const dynamic = 'force-dynamic'
 
@@ -45,10 +46,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           </p>
           {error ? <div className="notice err">{ERRORS[error] ?? `Sign-in failed (${error}).`}</div> : null}
           <div className="lp-cta">
-            <GoogleButton ready={ready} label="Start free with Google" big />
+            <StartButton href="/api/auth/google/start" size="section" from="hero">
+              Get started
+            </StartButton>
           </div>
           <p className="lp-fine">
-            Free: job search, HR contacts, cold emails, resume score and job alerts. Email IDs from {perEmail(cheapest, c)} each, only when found
+            Sign in with Google. Free: job search, HR contacts, cold emails, resume score and job alerts. Email IDs from {perEmail(cheapest, c)} each, only when found
             {c === 'inr' ? ', by UPI or card' : ''}.
           </p>
         </div>
@@ -142,7 +145,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
 
       <section className="lp-end">
         <h2>Find the role, and the person hiring for it.</h2>
-        <GoogleButton ready={ready} label="Start free with Google" big />
+        <StartButton href="/api/auth/google/start" size="section" from="end">
+          Get started
+        </StartButton>
       </section>
 
       <footer className="site-foot small muted">

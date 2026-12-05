@@ -1,4 +1,5 @@
 import { NAMES } from '@/lib/names'
+import { StartButton } from './start-button'
 
 /** The signed-out top bar: the things Job Hunter does, Pricing, and sign-in. */
 export default function SiteNav({ ready, signedIn }: { ready: boolean; signedIn?: boolean }) {
@@ -19,7 +20,14 @@ export default function SiteNav({ ready, signedIn }: { ready: boolean; signedIn?
           Open Job Hunter
         </a>
       ) : (
-        <GoogleButton ready={ready} label="Sign in" small />
+        <div className="site-nav-cta">
+          <a className="site-signin" href="/api/auth/google/start" aria-disabled={!ready}>
+            Sign in
+          </a>
+          <StartButton href="/api/auth/google/start" size="bar" from="nav">
+            Get started
+          </StartButton>
+        </div>
       )}
     </nav>
   )

@@ -732,3 +732,37 @@ h3 { text-transform: none; letter-spacing: -0.015em; }
 .home-card .btn { margin-top: 8px; }
 .recap { background: transparent; border: 0; padding: 0 0 6px; box-shadow: none; }
 html { scrollbar-gutter: stable; }
+
+/* ===== Get started button (from ThreeCut), 2026-12-05 ===== */
+/* The big start button (app/start-button.tsx), ported from Vaaya's
+   StartButton: shell in the accent blue, chip in its ink, so it reads
+   in both themes. Width comes from the label; scale with --u. */
+.sbtn { --u: 1; --sb-shell: var(--accent); --sb-chip: var(--accent-ink); --sd: 0.55s; --se: cubic-bezier(0.66, 0, 0.18, 1);
+  position: relative; z-index: 1; display: inline-flex; align-items: center; flex: 0 0 auto; border: 0; padding: 0;
+  height: calc(78px * var(--u)); border-radius: calc(24px * var(--u)); background: var(--sb-shell); cursor: pointer;
+  text-decoration: none; -webkit-tap-highlight-color: transparent; transition: transform 0.06s ease; }
+.sbtn:active { transform: translateY(1px); }
+.sbtn:focus-visible { outline: 3px solid var(--sb-shell); outline-offset: 3px; }
+.sbtn-rest { display: flex; align-items: center; padding-left: calc(94px * var(--u)); padding-right: calc(34px * var(--u)); color: var(--sb-chip); }
+.sbtn-flood { position: absolute; top: calc(6px * var(--u)); bottom: calc(6px * var(--u)); left: calc(6px * var(--u)); right: calc(100% - 72px * var(--u));
+  border-radius: calc(19px * var(--u)); background: var(--sb-chip); color: var(--sb-shell); box-shadow: inset 0 0 0 0 var(--sb-shell); overflow: hidden;
+  transition: top var(--sd) var(--se), bottom var(--sd) var(--se), left var(--sd) var(--se), right var(--sd) var(--se), border-radius var(--sd) var(--se), box-shadow var(--sd) var(--se); }
+.sbtn:hover .sbtn-flood { top: 0; bottom: 0; left: 0; right: 0; border-radius: calc(24px * var(--u)); box-shadow: inset 0 0 0 calc(3px * var(--u)) var(--sb-shell); }
+.sbtn-fl { position: absolute; left: calc(34px * var(--u)); top: 50%; transform: translate(calc(-10px * var(--u)), -50%); opacity: 0; transition: opacity 0.3s ease, transform var(--sd) var(--se); }
+.sbtn:hover .sbtn-fl { opacity: 1; transform: translate(0, -50%); transition: opacity 0.32s ease 0.14s, transform var(--sd) var(--se); }
+.sbtn-slot { position: absolute; top: 50%; left: calc(20px * var(--u)); transform: translateY(-50%); margin-left: calc(-6px * var(--u)); transition: left var(--sd) var(--se), margin-left var(--sd) var(--se); }
+.sbtn:hover .sbtn-slot { left: calc(100% - 58px * var(--u)); margin-left: 0; }
+.sbtn-t { font-size: calc(28px * var(--u)); font-weight: 700; letter-spacing: 0.1px; white-space: nowrap; user-select: none; }
+.sbtn-px { display: block; width: calc(36px * var(--u)); height: calc(30px * var(--u)); }
+.sbtn-hero { --u: 1; }
+.sbtn-section { --u: 0.8; }
+/* Top bar: the same button at the height of .btn.sm, with the label kept legible. */
+.sbtn-bar { --u: 0.44; --sd: 0.4s; }
+.sbtn-bar .sbtn-t { font-size: 13px; font-weight: 600; }
+.sbtn-bar .sbtn-rest { padding-left: calc(94px * var(--u) - 2px); padding-right: 14px; }
+@media (max-width: 560px) { .sbtn-hero { --u: 0.82; } .sbtn-section { --u: 0.72; } }
+@media (prefers-reduced-motion: reduce) { .sbtn, .sbtn * { transition: none !important; } }
+.site-nav-cta { display: flex; align-items: center; gap: 16px; }
+.site-signin { color: var(--muted); text-decoration: none; font-size: 14px; }
+.site-signin:hover { color: var(--ink); }
+.lp-cta { margin-top: 4px; }
