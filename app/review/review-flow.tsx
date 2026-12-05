@@ -300,7 +300,7 @@ export default function ReviewFlow({
 
       {step === 0 ? (
         <section>
-          <h2 style={{ marginTop: 0 }}>Resume and profile review</h2>
+          <h2 style={{ marginTop: 0 }}>Resume score</h2>
           <p className="muted">
             See where a recruiter’s eye lands on your resume in the first six seconds, free. The full review adds your LinkedIn, X, GitHub
             and website checked against the roles you want, the gaps, rewritten lines and a plan for the week.

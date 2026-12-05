@@ -41,13 +41,15 @@ export default function Header({ active, email, wallet, currency, onRecharge }: 
   ].filter(Boolean).join(', ')
 
   return (
-    <nav className="nav">
+    <nav className="nav app-nav">
       <a className="brand" href="/app">Job Hunter</a>
-      <div className="nav-right">
+      <div className="app-tabs">
         {tab('home', '/app', 'Home')}
         {tab('jobs', '/jobs', NAMES.jobSearch)}
         {tab('review', '/review', NAMES.score)}
         {tab('saved', '/saved', 'Saved')}
+      </div>
+      <div className="nav-right">
         <span className={`balance${low ? ' low' : ''}${bump ? ' bump' : ''}`}>
           {/* One number, so the header never wraps: emails, or for an older
               account with money and no credits, the money. The rest is in
@@ -59,7 +61,7 @@ export default function Header({ active, email, wallet, currency, onRecharge }: 
           </span>
           <button className="go" onClick={onRecharge}>Buy</button>
         </span>
-        <form action="/api/auth/logout" method="post" onSubmit={() => { if (analyticsOn()) posthog.reset() }}><button className="btn ghost sm" type="submit">Sign out</button></form>
+        <form action="/api/auth/logout" method="post" onSubmit={() => { if (analyticsOn()) posthog.reset() }}><button className="signout" type="submit" title={email}>Sign out</button></form>
       </div>
     </nav>
   )

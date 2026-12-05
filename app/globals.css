@@ -706,3 +706,29 @@ h2 { font-family: var(--serif); font-weight: 650; letter-spacing: -0.02em; font-
 .home-card .btn { margin-top: auto; align-self: flex-start; }
 h3 { text-transform: none; letter-spacing: -0.015em; }
 .lp-card h3, .lp-steps b { color: var(--ink); font-size: 18px; font-weight: 650; }
+
+/* ===== Signed-in polish, 2026-12-05 =====================================
+   One width on every signed-in page, so the header never moves between
+   tabs; narrow flows keep a 760px column on the same left edge. */
+.wrap, .wrap.wide { max-width: 1040px; padding: 18px 24px 80px; }
+.wrap:not(.wide) > :not(.nav) { max-width: 760px; }
+.app-nav { display: flex; align-items: center; gap: 22px; padding: 4px 0 16px; margin-bottom: 26px; }
+.app-tabs { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); margin-right: auto; }
+.app-tabs .navlink { padding: 6px 14px; border-radius: 999px; font-size: 14px; color: var(--muted); }
+.app-tabs .navlink.on { background: var(--surface-2); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
+.app-nav .nav-right { display: flex; align-items: center; gap: 14px; }
+.app-nav .balance { border: 0; background: transparent; border-radius: 999px; gap: 10px; }
+.app-nav .balance .amt { font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 14px; padding: 0; font-variant-numeric: tabular-nums; }
+.app-nav .balance .go { border: 0; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; background: var(--accent); color: var(--accent-ink); }
+.signout { appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13.5px; cursor: pointer; padding: 4px 0; }
+.signout:hover { color: var(--ink); }
+@media (max-width: 760px) { .app-nav { flex-wrap: wrap; row-gap: 10px; } .app-tabs { order: 3; width: 100%; overflow-x: auto; } .app-tabs .navlink { white-space: nowrap; } }
+.home-title { margin: 4px 0 20px; }
+.home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.home-card { padding: 22px; gap: 10px; border-radius: 16px; box-shadow: none; }
+.home-card-body { flex: 1; }
+.home-card-meta { font-size: 13px; color: var(--muted); }
+.home-card-past { font-size: 13px; color: var(--ink); }
+.home-card .btn { margin-top: 8px; }
+.recap { background: transparent; border: 0; padding: 0 0 6px; box-shadow: none; }
+html { scrollbar-gutter: stable; }

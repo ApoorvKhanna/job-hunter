@@ -47,44 +47,29 @@ export default function Home({
 
       <h1 className="home-title">{firstName ? `${firstName}, what` : 'What'} do you want to do today?</h1>
 
-      <div className="credit-strip">
-        <span>
-          {emailsNow > 0
-            ? `You have ${emailsNow} ${emailsNow === 1 ? 'email credit' : 'email credits'}. Everything else is free.`
-            : 'You have no email credits. Searching, HR contacts and notes are still free.'}
-        </span>
-        <button className="btn sm ghost" onClick={() => setCredits(true)}>
-          Buy email credits
-        </button>
-      </div>
+      {emailsNow === 0 ? (
+        <div className="credit-strip">
+          <span>You have no email credits. Job search, HR contacts and notes stay free.</span>
+          <button className="btn sm" onClick={() => setCredits(true)}>
+            Buy email credits
+          </button>
+        </div>
+      ) : null}
 
       <div className="home-grid">
-        <a className="home-card main" href="/jobs">
+        <a className="home-card" href="/jobs">
           <span className="home-card-head">
             <Icon name="search" size={20} weight={600} />
             <b>{NAMES.jobSearch}</b>
           </span>
-          <span className="home-card-body">Upload your resume and get {NAMES.matches.toLowerCase()}, the HR and hiring managers at each company, their email ID, and a cold email or referral request.</span>
-          <span className="home-card-prices">
-            <span>
-              Job matches <i>Free</i>
-            </span>
-            <span>
-              HR contacts <i>Free</i>
-            </span>
-            <span>
-              Email ID <i>1 credit</i>
-            </span>
-            <span>
-              Your note <i>Free</i>
-            </span>
-          </span>
+          <span className="home-card-body">Job matches for your resume, the HR and hiring managers at each company, their email ID, and a note to send.</span>
+          <span className="home-card-meta">Free to search · 1 credit per email ID found</span>
           {started ? (
             <span className="home-card-past">
               {counts.jobs} saved jobs · {counts.contacts} email IDs · {counts.drafts} notes
             </span>
           ) : null}
-          <span className="btn">{started ? 'Search again' : 'Start a job search'}</span>
+          <span className="btn">{started ? 'New search' : 'Start a job search'}</span>
         </a>
 
         <a className="home-card" href="/review">
@@ -93,14 +78,15 @@ export default function Home({
             <b>{NAMES.score}</b>
           </span>
           <span className="home-card-body">
-            Your score out of 100 and where a recruiter&rsquo;s eye lands in the first six seconds, free. The full resume and LinkedIn review is {m(REVIEW_PRICE[currency])}.
+            Your score out of 100 and where a recruiter&rsquo;s eye lands in the first six seconds.
           </span>
+          <span className="home-card-meta">Free · full review {m(REVIEW_PRICE[currency])}</span>
           {lastReview ? (
             <span className="home-card-past">
               Last score{lastReview.overall != null ? `: ${lastReview.overall}/100` : ''} for {lastReview.roles.join(', ')}
             </span>
           ) : null}
-          <span className="btn ghost">{lastReview ? 'Check again' : 'Check my resume score'}</span>
+          <span className="btn">{lastReview ? 'Check again' : 'Check my resume'}</span>
         </a>
 
         <a className="home-card" href="/jobs">
@@ -109,9 +95,10 @@ export default function Home({
             <b>{NAMES.alerts}</b>
           </span>
           <span className="home-card-body">
-            {alert ? `On: new openings for ${alert}, every Monday morning.` : 'New openings for your job titles every Monday morning, free. Turn them on from your search results.'}
+            {alert ? `New openings for ${alert}, every Monday morning.` : 'New openings for your job titles in your inbox every Monday morning.'}
           </span>
-          <span className="btn ghost">{alert ? 'Change alerts' : 'Set up job alerts'}</span>
+          <span className="home-card-meta">{alert ? 'On' : 'Free · turn on from your search results'}</span>
+          <span className="btn">{alert ? 'Change alerts' : 'Set up alerts'}</span>
         </a>
       </div>
 
